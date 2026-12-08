@@ -12,11 +12,12 @@ Dataviz Radar – QN.
 ## Fonti
 - Consiglio dell'Ue, documento 16196/26 (bilancio)
 - Commissione europea, DG Agri, aiuti diretti, esercizio finanziario 2023 (cifre indicative)
-- Commissione europea, Decimo rapporto sulla coesione, cap. 4.1, figura 4.1.7
+- Commissione europea, Cohesion Open Data, «Finances Detailed Planned vs Implemented», rilevazione al 31 agosto 2026
 - Consiglio dell'Ue e Commissione europea (storia di Pac e coesione)
 - Confini: Natural Earth (pacchetto world-atlas)
 
 ## Trasformazioni
+- Coesione: somma per Stato di quota Ue dei progetti selezionati e della spesa, divise per la dotazione Ue; esclusi i programmi Interreg.
 - Bilancio: «Resto» = totale meno le tre voci; quadratini = valore / 5 miliardi, arrotondato.
 - Aiuti: medie e percentuali calcolate da importi e beneficiari per classe; nei «cento» arrotondamento al resto più alto.
 - Mappa: esclusi i territori fuori dall'Europa continentale e le isole atlantiche.
