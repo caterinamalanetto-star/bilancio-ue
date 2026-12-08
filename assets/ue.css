@@ -1,0 +1,4 @@
+.r-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 0}
+.r-tabs button,.r-select{font:600 13px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:2px;padding:8px 12px;cursor:pointer}
+.r-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.r-select{max-width:100%;background:var(--bg)}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cento beneficiari, cento euro: a chi vanno gli aiuti della Pac – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/ue.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style></style>
+</head>
+<body>
+<main class="radar">
+<header><h1 class="r-title">Cento beneficiari, cento euro: a chi vanno gli aiuti della Pac</h1><p class="r-sub">Pagamenti diretti nel 2023, per importo ricevuto da ciascun beneficiario. A sinistra ogni pallino è un beneficiario su cento, a destra un euro su cento</p></header>
+<div class="r-tabs" id="tabs"><button data-k="IT" aria-pressed="true">Italia</button><button data-k="FR" aria-pressed="false">Francia</button><button data-k="EU27" aria-pressed="false">Unione europea</button></div><div class="r-key" id="key"></div><p class="r-note">Tocca una fascia per isolarla.</p><div class="r-panels"><figure class="r-chart"><p class="r-chart__head">100 beneficiari</p><div id="a"></div></figure><figure class="r-chart"><p class="r-chart__head">100 euro</p><div id="b"></div></figure></div><p class="r-note" id="say" style="font-size:15px;color:var(--ink)"></p><p class="r-note">Percentuali arrotondate a numeri interi in modo che la somma sia 100. Esclusi i fondi per lo sviluppo rurale.</p>
+<footer class="r-foot"><span>Fonte: Commissione europea, DG Agri, distribuzione degli aiuti diretti, esercizio finanziario 2023 (dati indicativi)</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function(){"use strict";var R=Radar,fmt=R.fmt;
+function aid(rows){var m={};rows.forEach(function(r){var c=r.codice;m[c]=m[c]||{c:c,paese:r.paese,cl:[],tot:0,n:0};var d={da:+r.classe_da_euro,imp:R.num(r.importo_migliaia),ben:R.num(r.beneficiari)};m[c].cl.push(d);m[c].tot+=d.imp;m[c].n+=d.ben;});return m;}
+function below(p,t){var a=0,b=0;p.cl.forEach(function(d){if(d.da<t){a+=d.imp;b+=d.ben;}});return {ben:b/p.n,imp:a/p.tot};}
+var B=[{n:"Meno di 5 mila €",lo:-2,hi:5000,c:"var(--blue-5)"},{n:"5-20 mila",lo:5000,hi:20000,c:"var(--blue-3)"},{n:"20-50 mila",lo:20000,hi:50000,c:"var(--blue-1)"},{n:"50 mila e oltre",lo:50000,hi:1e12,c:"var(--red)"}];
+R.loadCSV("../data/aiuti-diretti-2023.csv").then(function(rows){var P=aid(rows),cur="IT",focus=null;
+function shares(p,f,tot){return B.map(function(b){return d3.sum(p.cl.filter(function(d){return d.da>=b.lo&&d.da<b.hi;}),f)/tot*100;});}
+function hundred(s){var fl=s.map(Math.floor),left=100-d3.sum(fl);s.map(function(v,i){return [v-fl[i],i];}).sort(function(a,b){return b[0]-a[0];}).slice(0,left).forEach(function(x){fl[x[1]]++;});var out=[];fl.forEach(function(n,i){for(var k=0;k<n;k++)out.push(i);});return out;}
+function grid(sel,vals){var W=Math.min(320,document.querySelector(sel).clientWidth),s=W/10;
+var svg=d3.select(sel).selectAll("svg").data([0]).join("svg").attr("width",W).attr("height",W).attr("role","img").attr("aria-label",B.map(function(b,i){return vals.filter(function(v){return v===i;}).length+" su cento: "+b.n;}).join("; "));
+svg.selectAll("circle").data(vals).join("circle").attr("class","mark").attr("r",s*0.4).attr("cx",function(d,i){return (i%10)*s+s/2;}).attr("cy",function(d,i){return Math.floor(i/10)*s+s/2;})
+.classed("is-dimmed",function(d){return focus!==null&&d!==focus;}).on("click",function(e,d){focus=focus===d?null:d;draw();})
+.transition().duration(R.reduced?0:600).delay(function(d,i){return R.reduced?0:i*4;}).style("fill",function(d){return B[d].c;});}
+function draw(){var p=P[cur],a=shares(p,function(d){return d.ben;},p.n),b=shares(p,function(d){return d.imp;},p.tot);
+grid("#a",hundred(a));grid("#b",hundred(b));
+d3.select("#key").selectAll("span").data(B).join("span").style("cursor","pointer").style("opacity",function(d,i){return focus===null||focus===i?1:0.4;}).html(function(d){return '<i class="sw" style="background:'+d.c+'"></i>'+d.n;}).on("click",function(e,d){var i=B.indexOf(d);focus=focus===i?null:i;draw();});
+var i=focus===null?3:focus;d3.select("#say").html((cur==="EU27"?"Nell’Unione europea":cur==="FR"?"In Francia":"In Italia")+" la fascia <b>"+B[i].n.toLowerCase()+"</b> raccoglie il <b>"+fmt(a[i],1)+"%</b> dei beneficiari e il <b>"+fmt(b[i],1)+"%</b> dei soldi.");R.scheduleHeight();}
+d3.selectAll("#tabs button").on("click",function(){cur=this.dataset.k;d3.selectAll("#tabs button").attr("aria-pressed",function(){return this.dataset.k===cur;});draw();});
+draw();var t;window.addEventListener("resize",function(){clearTimeout(t);t=setTimeout(draw,120);});}).catch(function(e){R.fail(document.getElementById("a"),e);});
+})();
+</script>
+</body>
+</html>

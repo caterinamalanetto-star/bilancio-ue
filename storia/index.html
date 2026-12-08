@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pac e coesione, due storie dallo stesso bilancio – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/ue.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>.heads{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-top:18px;gap:12px}ol{list-style:none;margin:8px 0 0;padding:0;position:relative}ol:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--rule)}li{position:relative;width:50%;padding:0 14px 10px 0;text-align:right}li.coe{margin-left:50%;padding:0 0 10px 14px;text-align:left}li:after{content:"";position:absolute;right:-5px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--blue-1)}li.coe:after{left:-4px;right:auto;background:var(--blue-3)}li.ent{width:100%;text-align:center;background:var(--bg);padding:8px 0;border-top:2px solid var(--red)}li.ent:after{display:none}li button{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;padding:2px 0;text-align:inherit;width:100%}li button b{display:block;font-size:20px;letter-spacing:-.02em}li.ent button b{color:var(--red)}li button span{font-size:13px;font-weight:600}li button span:after{content:" +";color:var(--ink-2)}li button[aria-expanded=true] span:after{content:" −"}li p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}</style>
+</head>
+<body>
+<main class="radar">
+<header><h1 class="r-title">Pac e coesione, due storie dallo stesso bilancio</h1><p class="r-sub">Le tappe dal 1957 alla proposta per il 2028-2034. Filtra una delle due politiche</p></header>
+<div class="r-tabs" id="tabs"><button data-k="all" aria-pressed="true">Tutte</button><button data-k="pac" aria-pressed="false">Agricoltura</button><button data-k="coe" aria-pressed="false">Coesione</button></div><div class="heads"><span>Agricoltura (Pac)</span><span>Coesione</span></div><ol id="g"></ol><p class="r-note">Gli importi dei diversi periodi non sono confrontabili tra loro: cambiano valuta e criteri di calcolo.</p>
+<footer class="r-foot"><span>Fonte: Consiglio dell’Unione europea e Commissione europea</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function(){"use strict";var R=Radar,fmt=R.fmt;
+R.loadCSV("../data/storia.csv").then(function(rows){var li=d3.select("#g").selectAll("li").data(rows).join("li").attr("class",function(d){return d.politica;});
+var b=li.append("button").attr("aria-expanded","false").html(function(d){return "<b>"+d.anno+"</b><span>"+d.titolo+"</span>";});li.append("p").text(function(d){return d.testo;}).attr("hidden","");
+b.on("click",function(){var p=this.nextElementSibling,o=p.hasAttribute("hidden");if(o)p.removeAttribute("hidden");else p.setAttribute("hidden","");this.setAttribute("aria-expanded",o);R.scheduleHeight();});
+d3.selectAll("#tabs button").on("click",function(){var k=this.dataset.k;d3.selectAll("#tabs button").attr("aria-pressed",function(){return this.dataset.k===k;});li.style("display",function(d){return k==="all"||d.politica===k||d.politica==="ent"?null:"none";});R.scheduleHeight();});
+R.scheduleHeight();}).catch(function(e){R.fail(document.getElementById("g"),e);});
+})();
+</script>
+</body>
+</html>

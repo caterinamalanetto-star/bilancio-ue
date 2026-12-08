@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fondi di coesione, l’Italia è ultima nella scelta dei progetti – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/ue.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>#g{margin-top:14px}.l{display:grid;grid-template-columns:88px 1fr 82px;gap:8px;align-items:center;font-size:12px;height:21px}.l .tr{position:relative;height:13px}.l i{position:absolute;left:0;top:0;height:100%;border-radius:0 2px 2px 0}.l i.s{background:var(--blue-4)}.l i.p{background:var(--blue-1)}.l u{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ink-2);opacity:.5}.l b{display:flex;justify-content:flex-end;gap:8px;font-weight:400;color:var(--ink-2);font-variant-numeric:tabular-nums}.l em{font-style:normal;width:36px;text-align:right}.l em.on{color:var(--ink);font-weight:700}.l.it span{font-weight:700;color:var(--red)}.l.it i.s{background:var(--red-4)}.l.it i.p{background:var(--red)}</style>
+</head>
+<body>
+<main class="radar">
+<header><h1 class="r-title">Fondi di coesione, l’Italia è ultima nella scelta dei progetti</h1><p class="r-sub">Quota dei fondi europei 2021-2027 assegnata a progetti selezionati e spesa dichiarata dai beneficiari, al 30 giugno 2026</p></header>
+<div class="r-tabs" id="tabs"><button data-k="s" aria-pressed="true">Ordina per progetti</button><button data-k="p" aria-pressed="false">Ordina per spesa</button><button id="play">▶ Rivedi la corsa</button></div><div class="r-key"><span><i class="sw" style="background:var(--blue-4)"></i>Progetti selezionati</span><span><i class="sw" style="background:var(--blue-1)"></i>Spesa dichiarata</span><span><i class="sw" style="background:var(--red)"></i>Italia</span></div><div id="g"></div><p class="r-note">Oltre il 100% i progetti selezionati superano la dotazione europea. La linea verticale segna il 100%.</p>
+<footer class="r-foot"><span>Fonte: Commissione europea, Decimo rapporto sulla coesione, capitolo 4.1, figura 4.1.7</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function(){"use strict";var R=Radar,fmt=R.fmt;
+R.loadCSV("../data/coesione-attuazione.csv").then(function(rows){var D=rows.map(function(r){return {c:r.codice,n:r.paese,s:R.num(r.selezione),p:R.num(r.spesa)};}),key="s",host=d3.select("#g"),max=d3.max(D,function(d){return d.s;});
+var li=host.selectAll("div").data(D,function(d){return d.c;}).join("div").attr("class",function(d){return "l"+(d.c==="IT"?" it":"");});
+li.append("span").text(function(d){return d.n;});var tr=li.append("div").attr("class","tr");tr.append("i").attr("class","s");tr.append("i").attr("class","p");tr.append("u").style("left",100/max*100+"%");li.append("b");
+function order(){li.sort(function(a,b){return b[key]-a[key];});li.select("b").html(function(d){return "<em"+(key==="s"?' class="on"':"")+">"+fmt(d.s,0)+"%</em><em"+(key==="p"?' class="on"':"")+">"+fmt(d.p,0)+"%</em>";});}
+function run(){if(R.reduced){fill();return;}li.selectAll("i").interrupt().style("width","0%");fill(2200);}
+function fill(dur){["s","p"].forEach(function(k){var s=li.select("i."+k);(dur?s.transition().duration(dur).ease(d3.easeCubicOut):s).style("width",function(d){return d[k]/max*100+"%";});});}
+order();d3.selectAll("#tabs button[data-k]").on("click",function(){key=this.dataset.k;d3.selectAll("#tabs button[data-k]").attr("aria-pressed",function(){return this.dataset.k===key;});order();});
+d3.select("#play").on("click",run);if(R.reduced)fill();else R.onFirstView(document.getElementById("g"),run);R.scheduleHeight();}).catch(function(e){R.fail(document.getElementById("g"),e);});
+})();
+</script>
+</body>
+</html>

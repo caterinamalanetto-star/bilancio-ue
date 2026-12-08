@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mappa dell’assegno europeo agli agricoltori – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/ue.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>.card{margin:16px 0 0;min-height:92px}.card b{display:block;font-size:14px}.card strong{display:block;font-size:36px;letter-spacing:-.03em;line-height:1.15}.card span{font-size:13px;color:var(--ink-2)}</style>
+</head>
+<body>
+<main class="radar">
+<header><h1 class="r-title">La mappa dell’assegno europeo agli agricoltori</h1><p class="r-sub">Aiuti diretti della Pac nel 2023. Scegli la misura, poi tocca un Paese</p></header>
+<div class="r-tabs" id="tabs"><button data-k="media" aria-pressed="true">Importo medio</button><button data-k="sotto" aria-pressed="false">Quota sotto i 5 mila euro</button></div><div class="r-tabs"><select class="r-select" id="c" aria-label="Scegli un Paese"></select></div><p id="card" class="card" aria-live="polite"></p><div class="r-key" id="key"></div><figure class="r-chart" id="m"></figure><p class="r-note">Media: importo totale diviso per il numero dei beneficiari.</p>
+<footer class="r-foot"><span>Fonte: Commissione europea, DG Agri, distribuzione degli aiuti diretti, esercizio finanziario 2023 (dati indicativi); confini: Natural Earth</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function(){"use strict";var R=Radar,fmt=R.fmt;
+function aid(rows){var m={};rows.forEach(function(r){var c=r.codice;m[c]=m[c]||{c:c,paese:r.paese,cl:[],tot:0,n:0};var d={da:+r.classe_da_euro,imp:R.num(r.importo_migliaia),ben:R.num(r.beneficiari)};m[c].cl.push(d);m[c].tot+=d.imp;m[c].n+=d.ben;});return m;}
+function below(p,t){var a=0,b=0;p.cl.forEach(function(d){if(d.da<t){a+=d.imp;b+=d.ben;}});return {ben:b/p.n,imp:a/p.tot};}
+Promise.all([R.loadCSV("../data/aiuti-diretti-2023.csv"),fetch("../data/europa.geojson").then(function(r){return r.json();})]).then(function(res){
+var P=aid(res[0]),geo=res[1],mode="media",cur="IT",host=document.getElementById("m");
+var list=Object.values(P).filter(function(p){return p.c!=="EU27";});
+Object.values(P).forEach(function(p){p.media=p.tot*1000/p.n;p.sotto=below(p,5000).ben*100;});
+var C=["var(--blue-5)","var(--blue-4)","var(--blue-3)","var(--blue-2)","var(--blue-1)"];
+var CUT={media:[4000,6000,10000,20000],sotto:[20,40,60,80]};
+function val(v){return mode==="media"?fmt(Math.round(v/100)*100,0)+" €":fmt(v,0)+"%";}
+function color(p){return C[d3.bisectRight(CUT[mode],p[mode])];}
+d3.select("#c").selectAll("option").data(list).join("option").attr("value",function(p){return p.c;}).text(function(p){return p.paese;});
+function draw(){var W=Math.floor(host.clientWidth),H=Math.round(W*(R.isNarrow(W)?1.1:0.86));
+var proj=d3.geoConicConformal().rotate([-10,0]).parallels([35,65]).fitExtent([[4,4],[W-4,H-14]],{type:"FeatureCollection",features:geo.features.filter(function(f){return f.properties.c;})});
+var path=d3.geoPath(proj);
+var svg=d3.select(host).selectAll("svg").data([0]).join("svg").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Mappa dell’Unione europea: importo medio e quota di piccoli beneficiari per Stato").style("overflow","hidden");
+svg.selectAll("path.p").data(geo.features).join("path").attr("class","p").attr("d",path)
+.style("fill",function(f){var p=P[f.properties.c];return p?color(p):"var(--rule)";}).style("stroke","var(--bg)").style("stroke-width",0.7)
+.style("cursor",function(f){return P[f.properties.c]?"pointer":null;}).on("pointerenter click",function(e,f){if(P[f.properties.c]){cur=f.properties.c;pick();}});
+var o=svg.selectAll("path.o").data(geo.features.filter(function(f){return f.properties.c===cur;})).join("path").attr("class","o").attr("d",path).style("fill","none").style("stroke","var(--red)").style("stroke-width",2.5).style("pointer-events","none").raise();
+if(cur==="MT"||cur==="LU"){var f=geo.features.find(function(f){return f.properties.c===cur;});var c=path.centroid(f);o.attr("d","M"+(c[0]-9)+","+c[1]+"a9,9 0 1,0 18,0a9,9 0 1,0 -18,0");}
+var k=CUT[mode],lab=["meno di "+val(k[0])].concat(d3.range(3).map(function(i){return val(k[i])+" – "+val(k[i+1]);}),["oltre "+val(k[3])]);
+d3.select("#key").selectAll("span").data(lab).join("span").html(function(d,i){return '<i class="sw" style="background:'+C[i]+'"></i>'+d;});
+pick(true);R.scheduleHeight();}
+function pick(noRedraw){var p=P[cur],rank=list.slice().sort(function(a,b){return b[mode]-a[mode];}).indexOf(p)+1;
+d3.select("#c").property("value",cur);
+d3.select("#card").html("<b>"+p.paese+"</b><strong>"+val(p[mode])+"</strong><span>"+(mode==="media"?"in media per beneficiario":"dei beneficiari sotto i 5 mila euro")+" · "+rank+"º su 27 (UE: "+val(P.EU27[mode])+")<br>"+fmt(p.n,0)+" beneficiari, "+fmt(p.tot/1000,0)+" milioni di euro</span>");
+if(noRedraw!==true)draw();}
+d3.select("#c").on("change",function(){cur=this.value;draw();});
+d3.selectAll("#tabs button").on("click",function(){mode=this.dataset.k;d3.selectAll("#tabs button").attr("aria-pressed",function(){return this.dataset.k===mode;});draw();});
+draw();var t,w=host.clientWidth;window.addEventListener("resize",function(){clearTimeout(t);t=setTimeout(function(){if(host.clientWidth!==w){w=host.clientWidth;draw();}},120);});
+}).catch(function(e){R.fail(document.getElementById("m"),e);});
+})();
+</script>
+</body>
+</html>

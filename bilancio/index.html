@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meno ai campi e alla coesione, più alla competitività – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/ue.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+<style>.leg{margin-top:16px}.leg div{display:grid;grid-template-columns:10px 1fr auto 44px;gap:8px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid var(--rule)}.leg b{font-variant-numeric:tabular-nums}.leg em{font-style:normal;font-weight:700;text-align:right}</style>
+</head>
+<body>
+<main class="radar">
+<header><h1 class="r-title">Meno ai campi e alla coesione, più alla competitività</h1><p class="r-sub">Bilancio Ue, confronto tra il 2021-2027 e la proposta del 21 novembre per il 2028-2034. Un quadratino vale 5 miliardi di euro, a prezzi 2025</p></header>
+<div class="r-tabs" id="tabs"><button data-k="a" aria-pressed="true">Bilancio 2021-2027</button><button data-k="b" aria-pressed="false">Proposta 2028-2034</button></div><div id="leg" class="leg"></div><figure class="r-chart" id="g"></figure><p class="r-note">«Resto del bilancio» è la differenza tra il totale e le tre voci. La proposta è in negoziato.</p>
+<footer class="r-foot"><span>Fonte: Consiglio dell’Unione europea, documento 16196/26</span><span>Elaborazione Radar – QN</span></footer>
+</main>
+<script>
+(function(){"use strict";var R=Radar,fmt=R.fmt;
+var COL={pac:"var(--blue-1)",coe:"var(--blue-3)",com:"var(--red)",res:"var(--grey-5)"},U=5000,state="a",host=document.getElementById("g"),draw;
+R.loadCSV("../data/bilancio.csv").then(function(rows){
+var by={};rows.forEach(function(r){by[r.chiave]={k:r.chiave,nome:r.voce,a:+r["2021_2027"],b:+r.proposta_2028_2034};});
+var t=by.tot,res={k:"res",nome:"Resto del bilancio",a:t.a,b:t.b};["pac","coe","com"].forEach(function(k){res.a-=by[k].a;res.b-=by[k].b;});
+var cats=[by.pac,by.coe,by.com,res];
+function mld(v){return fmt(v/1000,0)+" mld";}
+function delta(d){var p=(d.b/d.a-1)*100;return (p>0?"+":"−")+fmt(Math.abs(p),0)+"%";}
+function legend(){d3.select("#leg").selectAll("div").data(cats).join("div").html(function(d){return '<i class="sw" style="background:'+COL[d.k]+'"></i><span>'+d.nome+'</span><b>'+mld(d[state])+'</b><em>'+(state==="b"&&d.k!=="res"?delta(d):"")+"</em>";});}
+var lastW=0;
+draw=function(W,anim){lastW=W;var cols=R.isNarrow(W)?18:28,s=Math.floor(W/cols),cells=[];
+cats.forEach(function(c){var n=Math.round(c[state]/U);for(var i=0;i<n;i++)cells.push({id:c.k+i,k:c.k});});
+var maxN=0;["a","b"].forEach(function(x){var n=0;cats.forEach(function(c){n+=Math.round(c[x]/U);});maxN=Math.max(maxN,n);});
+var H=Math.ceil(maxN/cols)*s;
+var svg=d3.select(host).selectAll("svg").data([0]).join("svg").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Nella proposta il reddito degli agricoltori scende a "+mld(by.pac.b)+", la coesione a "+mld(by.coe.b)+", la competitività sale a "+mld(by.com.b));
+var dur=anim&&!R.reduced?800:0;
+svg.selectAll("rect").data(cells,function(d){return d.id;}).join(
+function(e){return e.append("rect").style("opacity",0);},function(u){return u;},function(x){return x.transition().duration(dur/2).style("opacity",0).remove();})
+.attr("width",s-2).attr("height",s-2).attr("rx",2).style("fill",function(d){return COL[d.k];})
+.transition().duration(dur).delay(function(d,i){return dur?i*1.5:0;}).style("opacity",1)
+.attr("x",function(d){return cells.indexOf(d)%cols*s;}).attr("y",function(d){return Math.floor(cells.indexOf(d)/cols)*s;});
+d3.select("#tot").remove();d3.select(host).append("p").attr("id","tot").attr("class","r-note").html("Totale: <b>"+mld(t[state])+"</b>");legend();R.scheduleHeight();};
+d3.selectAll("#tabs button").on("click",function(){state=this.dataset.k;d3.selectAll("#tabs button").attr("aria-pressed",function(){return this.dataset.k===state;});draw(lastW,true);});
+function go(){var w=Math.floor(host.getBoundingClientRect().width);if(w!==lastW)draw(w,false);}
+go();window.addEventListener("resize",go);
+}).catch(function(e){R.fail(host,e);});
+})();
+</script>
+</body>
+</html>
