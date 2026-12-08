@@ -35,7 +35,7 @@ function fill(dur){var m=scale();["t","s","p"].forEach(function(k){var s=li.sele
 function run(){if(R.reduced){fill();return;}li.selectAll("i").interrupt().style("width","0%");fill(2200);}
 d3.selectAll("#unit button").on("click",function(){unit=this.dataset.u;d3.selectAll("#unit button").attr("aria-pressed",function(){return this.dataset.u===unit;});d3.select(".tot").attr("hidden",unit==="mld"?null:"");order();fill(R.reduced?0:700);R.scheduleHeight();});
 order();d3.selectAll("#tabs button[data-k]").on("click",function(){key=this.dataset.k;d3.selectAll("#tabs button[data-k]").attr("aria-pressed",function(){return this.dataset.k===key;});order();});
-d3.select("#play").on("click",run);if(R.reduced)fill();else R.onFirstView(document.getElementById("g"),run);R.scheduleHeight();}).catch(function(e){R.fail(document.getElementById("g"),e);});
+d3.select("#play").on("click",run);if(/[?&]vista=mld/.test(location.search))document.querySelector("#unit button[data-u=mld]").click();if(R.reduced)fill();else R.onFirstView(document.getElementById("g"),run);R.scheduleHeight();}).catch(function(e){R.fail(document.getElementById("g"),e);});
 })();
 </script>
 </body>
